@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="sora is a wind harp concept with thirteen strings, played by the weather and by your hand." />
+    <meta name="theme-color" content="#f3efe7" />
+    <title>sora | Music the wind writes.</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23cddde2'/%3E%3Cpath d='M10 7v18M14 9v16M18 11v14M22 13v12' stroke='%2321292c' stroke-width='1.6'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header wrap">
+      <a class="brand" href="#top" aria-label="sora, back to top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor" opacity=".18"/><path d="M10 7v18M14 9v16M18 11v14M22 13v12" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>sora</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#weather">Weather</a>
+        <a href="#tuning">Tuning</a>
+        <a href="#craft">Craft</a>
+        <a href="#details">Details</a>
+      </nav>
+      <button class="pill sound-toggle" data-sound type="button" aria-pressed="false">
+        <span class="dot" aria-hidden="true"></span><span>Sound <b data-sound-state>off</b></span>
+      </button>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="kicker mono" data-reveal>No. 07 · An aeolian instrument</p>
+          <h1 id="hero-title" aria-label="Music the wind writes."><span class="line" aria-hidden="true"><span>Music the</span></span><span class="line" aria-hidden="true"><span><em>wind</em> writes.</span></span></h1>
+          <p class="hint" data-reveal>Draw your hand across the strings. Swipe fast to pluck, drift slowly to bow, or press 1 to 0.</p>
+          <div class="actions" data-reveal>
+            <button class="pill solid sound-toggle" data-sound type="button" aria-pressed="false">
+              <span class="dot" aria-hidden="true"></span><span>Sound <b data-sound-state>off</b></span>
+            </button>
+            <button class="pill" id="phrase" type="button">Play a phrase</button>
+          </div>
+        </div>
+        <figure class="hero-art">
+          <div class="halo" aria-hidden="true"><i></i><i></i></div>
+          <canvas id="flow-hero" class="flow" aria-hidden="true"></canvas>
+          <canvas id="harp" class="harp" tabindex="0" role="application" aria-roledescription="wind harp"
+            aria-label="Wind harp, thirteen strings. Move the pointer across the strings to play. Keys 1 to 9 and 0 pluck strings; arrow keys move between strings; Space or Enter plucks."></canvas>
+          <figcaption class="mono caption"><span id="cap-weather">Night Breeze</span><span id="cap-wind">— m/s</span></figcaption>
+        </figure>
+        <p id="announce" class="sr-only" aria-live="polite"></p>
+      </section>
+
+      <section class="weather" id="weather" aria-labelledby="weather-title">
+        <div class="wrap weather-inner">
+          <div class="weather-copy">
+            <p class="kicker mono" data-reveal>01 · Weather</p>
+            <h2 data-reveal id="weather-title">Choose the <em>weather.</em></h2>
+            <p class="body" data-reveal>Every preset is a seeded wind field that travels across the frame. Gust fronts load the strings, and the strongest ones sound a note on their own. The same seed always brings back the same afternoon.</p>
+            <div data-reveal class="presets" id="wind-group"></div>
+            <label data-reveal class="slider">
+              <span class="mono">Gust intensity</span>
+              <input id="intensity" type="range" min="0" max="1" step="0.01" />
+              <output id="intensity-out" class="mono"></output>
+            </label>
+          </div>
+          <div class="weather-art" aria-hidden="true">
+            <canvas id="flow-weather" class="flow" aria-hidden="true"></canvas>
+            <span class="glyph">空</span>
+            <dl class="readout mono">
+              <div><dt>Wind</dt><dd id="r-wind">—</dd></div>
+              <div><dt>Voices</dt><dd id="r-voices">—</dd></div>
+              <div><dt>Root</dt><dd id="r-root">—</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="tuning wrap" id="tuning" aria-labelledby="tuning-title">
+        <div class="section-head">
+          <p class="kicker mono" data-reveal>02 · Tuning</p>
+          <h2 data-reveal id="tuning-title">Three ways to <em>listen.</em></h2>
+        </div>
+        <div data-reveal class="modes" id="scale-group"></div>
+        <div data-reveal class="keys" id="keys" aria-label="Pluck a string"></div>
+      </section>
+
+      <section class="craft wrap" id="craft" aria-labelledby="craft-title">
+        <div class="section-head">
+          <p class="kicker mono" data-reveal>03 · Craft</p>
+          <h2 data-reveal id="craft-title">How it <em>sounds.</em></h2>
+        </div>
+        <ol data-reveal class="craft-grid">
+          <li><span class="num mono">i.</span><h3>Strings</h3><p>Each string is thirty-two point masses, stepped at 120&nbsp;Hz with Verlet integration and fixed ends. Low strings are damped less, so they ring longer.</p></li>
+          <li><span class="num mono">ii.</span><h3>Gesture</h3><p>Your path between frames is tested against every string. A fast, square crossing plucks. A slow drift bows. A short cooldown keeps a shaking hand from repeating a note.</p></li>
+          <li><span class="num mono">iii.</span><h3>Tuning</h3><p>Strings follow the chosen mode from low to high, each a few cents off true, set by the seed. A strong gust can wake a quiet octave above.</p></li>
+          <li><span class="num mono">iv.</span><h3>Voice</h3><p>No samples. Four slightly stretched sine partials, a filtered breath of noise, a generated room and a soft delay, then a limiter. Eighteen voices at most; the oldest yields.</p></li>
+        </ol>
+      </section>
+
+      <section class="details wrap" id="details" aria-labelledby="details-title">
+        <div class="section-head">
+          <p class="kicker mono" data-reveal>04 · Details</p>
+          <h2 data-reveal id="details-title">The <em>details.</em></h2>
+        </div>
+        <dl data-reveal class="specs">
+          <div><dt>Strings</dt><dd>13, tuned by mode</dd></div>
+          <div><dt>Range</dt><dd id="spec-range">—</dd></div>
+          <div><dt>Simulation</dt><dd>Verlet, 120 Hz, 32 points per string</dd></div>
+          <div><dt>Voices</dt><dd>18, oldest stolen first</dd></div>
+          <div><dt>Room</dt><dd>3.4 s generated impulse</dd></div>
+          <div><dt>Weather</dt><dd>Still, Night Breeze, Ridge, Monsoon</dd></div>
+        </dl>
+      </section>
+
+      <section class="closing wrap" aria-labelledby="closing-title">
+        <h2 data-reveal id="closing-title">Leave a window <em>open.</em></h2>
+        <p class="body" data-reveal>Your weather, tuning and seed live in the link. Send it, and someone else hears the same wind.</p>
+        <div class="actions" data-reveal>
+          <button class="pill solid" id="share" type="button">Copy link</button>
+          <button class="pill" id="reseed" type="button">New seed · <output id="seed" class="mono"></output></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <div class="footer-top">
+        <p class="wordmark">sora<span>空</span></p>
+        <div class="toggles">
+          <label class="check"><input type="checkbox" id="foot-sound" /> Sound</label>
+          <label class="check"><input type="checkbox" id="foot-motion" /> Reduced motion</label>
+          <label class="vol"><span class="mono">Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" /></label>
+        </div>
+      </div>
+      <div class="footer-bottom mono">
+        <span>A study in wind, strings and Web Audio.</span>
+        <span>© 2026 · Built by <a class="credit" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">@nirbhontop</a></span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
