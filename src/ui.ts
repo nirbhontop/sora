@@ -175,6 +175,7 @@ export function mountUi(store: Store, cb: UiCallbacks): Ui {
         if (label) label.textContent = pending ? "…" : isOn ? "on" : "off";
       }
       footSound.checked = isOn;
+      document.documentElement.classList.toggle("sound-on", isOn && !pending);
     },
     setTuning,
     lightKey(i) {

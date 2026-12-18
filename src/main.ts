@@ -11,6 +11,7 @@ import { midiToHz, noteName, phrase, sympatheticString, tune, type Tuning } from
 import { Harp, WIND_PRESETS, type StrikeEvent } from "./physics";
 import { mountReveal } from "./reveal";
 import { Scene } from "./scene";
+import { SPARK_CAP, SparkLayer } from "./sparkle";
 import { createStore, fromHash, initialState, toHash } from "./state";
 import { mountUi } from "./ui";
 
@@ -50,6 +51,11 @@ function start(): () => void {
   const flowDpr = lowEnd ? 1 : 1.5;
   if (lowEnd) for (const f of flows) f.density = 0.6;
 
+  // ui particles: one fixed canvas over the page, sleeping when empty
+  const sparks = new SparkLayer(el("sparks"), lowEnd ? 120 : SPARK_CAP, store.get().seed);
+  sparks.resize();
+  disposers.push(() => sparks.dispose());
+
   // reduced motion: system preference, or the footer override -------------
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
   let motionOverride: boolean | null = null;
@@ -59,6 +65,7 @@ function start(): () => void {
     scene.reducedMotion = r;
     harp.ambient = r ? 0.2 : 1;
     for (const f of flows) f.calm = r;
+    sparks.setEnabled(!r);
     document.documentElement.classList.toggle("reduced", r);
   };
 
@@ -71,6 +78,7 @@ function start(): () => void {
     scene.setSeed(s.seed);
     audio.setSeed(s.seed);
     for (const f of flows) f.setSeed(s.seed);
+    sparks.pool.setSeed(s.seed);
     tuning = tune(s.scale, STRINGS, s.seed);
     scene.setLabels(tuning.names);
     audio.setVolume(s.volume);
@@ -83,6 +91,9 @@ function start(): () => void {
       scene.strike(e);
       ui.lightKey(e.string);
       if (!audio.running) continue;
+      if (fromUser && performance.now() - lastPointer.t < 800) {
+        sparks.emit(lastPointer.x, lastPointer.y, { count: 3 + Math.round(e.strength * 7), speed: 70 + e.strength * 90, life: 1.1, size: 2, tone: 2 });
+      }
       audio.play({ hz: tuning.hz[e.string], kind: e.kind, strength: e.strength, brightness: e.brightness, pan: panFor(e.string) });
       if (e.kind === "wind" && e.strength > 0.4) {
         const j = sympatheticString(tuning, e.string);
@@ -93,6 +104,46 @@ function start(): () => void {
     if (fromUser && !audio.running) ui.nudgeSound();
   };
   const pluck = (i: number) => { harp.pluck(i, events); flush(true); };
+
+  // pointer, hover and idle cues ----------------------------------------------
+  const lastPointer = { x: 0, y: 0, t: -1e9 };
+  const cueAc = new AbortController();
+  const cue = { signal: cueAc.signal, passive: true };
+  let trailX = 0, trailY = 0, hovered: Element | null = null, idleTimer = 0;
+  const root = document.documentElement;
+  const wake = () => {
+    root.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => root.classList.add("idle"), 3200);
+  };
+  const CONTROL = "button, a, input, .check";
+  addEventListener("pointermove", (e) => {
+    lastPointer.x = e.clientX; lastPointer.y = e.clientY; lastPointer.t = performance.now();
+    wake();
+    if (e.pointerType === "touch" || e.target === harpCanvas) return;
+    if (Math.hypot(e.clientX - trailX, e.clientY - trailY) < 28) return;
+    trailX = e.clientX; trailY = e.clientY;
+    sparks.emit(e.clientX, e.clientY, { count: 1, speed: 24, life: 0.9, size: 1.6, tone: 2 });
+  }, cue);
+  addEventListener("pointerdown", (e) => {
+    lastPointer.x = e.clientX; lastPointer.y = e.clientY; lastPointer.t = performance.now();
+    wake();
+    sparks.emit(e.clientX, e.clientY, { count: 10, speed: 120, life: 0.7, size: 1.8, tone: 1 });
+  }, cue);
+  const hover = (target: EventTarget | null) => {
+    const c = target instanceof Element ? target.closest(CONTROL) : null;
+    if (!c || c === hovered) return;
+    hovered = c;
+    const r = c.getBoundingClientRect();
+    sparks.emit(r.left + r.width / 2, r.top + r.height / 2, { count: 6, speed: Math.min(160, r.width * 0.9), life: 0.6, size: 1.4, tone: 1 });
+  };
+  addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") hover(e.target); }, cue);
+  addEventListener("pointerout", (e) => { if (e.target instanceof Element && e.target.closest(CONTROL) === hovered) hovered = null; }, cue);
+  addEventListener("focusin", (e) => { hovered = null; hover(e.target); wake(); }, cue);
+  for (const t of ["keydown", "scroll"] as const) addEventListener(t, wake, cue);
+  addEventListener("resize", () => sparks.resize(), cue);
+  wake();
+  disposers.push(() => { cueAc.abort(); clearTimeout(idleTimer); root.classList.remove("idle"); });
 
   // ui ----------------------------------------------------------------------
   let soundBusy = false;

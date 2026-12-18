@@ -17,4 +17,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-.vercel
+.vercel/
+.cache/
+.eslintcache

@@ -29,6 +29,7 @@ export const SALT = {
   flow: 0xf10e,
   sparks: 0x5ba2c,
   audio: 0xa0d10,
+  ui: 0x0b1e5,
 } as const;
 
 function hash(seed: number, i: number): number {
